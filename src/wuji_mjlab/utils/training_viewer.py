@@ -21,8 +21,16 @@ from .checkpoint_watch import CheckpointCatalog
 
 class TrainingViewer(ViserPlayViewer):
   def __init__(
-    self, env, agent_cfg: dict, task_id: str, catalog: CheckpointCatalog,
-    server, banner, *, poll_interval: float = 2.0, max_seconds: float | None = None,
+    self,
+    env,
+    agent_cfg: dict,
+    task_id: str,
+    catalog: CheckpointCatalog,
+    server,
+    banner,
+    *,
+    poll_interval: float = 2.0,
+    max_seconds: float | None = None,
   ):
     self.catalog = catalog
     self.agent_cfg = agent_cfg
@@ -47,8 +55,9 @@ class TrainingViewer(ViserPlayViewer):
       del obs
       return torch.zeros(env.unwrapped.action_space.shape, device=env.device)
 
-    super().__init__(env, zero_policy, frame_rate=30, viser_server=server,
-                     checkpoint_manager=manager)
+    super().__init__(
+      env, zero_policy, frame_rate=30, viser_server=server, checkpoint_manager=manager
+    )
 
   def setup(self):
     super().setup()
@@ -57,9 +66,13 @@ class TrainingViewer(ViserPlayViewer):
     self._publish("waiting")
 
   def _entries(self):
-    entries = [(path.name, f"iteration {path.stem.removeprefix('model_')}")
-               for path in self._available]
-    if self.history and self._ckpt_mgr.current_name not in {name for name, _ in entries}:
+    entries = [
+      (path.name, f"iteration {path.stem.removeprefix('model_')}")
+      for path in self._available
+    ]
+    if self.history and self._ckpt_mgr.current_name not in {
+      name for name, _ in entries
+    }:
       entries.insert(0, (self._ckpt_mgr.current_name, "loaded; file removed"))
     return entries
 
@@ -68,8 +81,9 @@ class TrainingViewer(ViserPlayViewer):
     # Construct a replacement first: a failed/partial load leaves the old policy intact.
     runner_cls = load_runner_cls(self.task_id) or MjlabOnPolicyRunner
     runner = runner_cls(self.env, copy.deepcopy(self.agent_cfg), device=self.env.device)
-    runner.load(str(path), load_cfg={"actor": True}, strict=True,
-                map_location=self.env.device)
+    runner.load(
+      str(path), load_cfg={"actor": True}, strict=True, map_location=self.env.device
+    )
     policy = runner.get_inference_policy(device=self.env.device)
     self.reload_error = ""
     self.history.append(name)
@@ -94,7 +108,9 @@ class TrainingViewer(ViserPlayViewer):
       return result
     except Exception as exc:
       self.reload_error = f"{type(exc).__name__}: {exc}"
-      print(f"[LIVE] Load deferred; retrying next poll: {self.reload_error}", flush=True)
+      print(
+        f"[LIVE] Load deferred; retrying next poll: {self.reload_error}", flush=True
+      )
       return True
 
   def _process_actions(self):
@@ -120,10 +136,14 @@ class TrainingViewer(ViserPlayViewer):
       message += f"  \n暂未切换：{html.escape(self.reload_error)}"
     self.banner.content = message
     data = {
-      "state": state, "checkpoint": current,
-      "loaded_checkpoints": list(self.history), "error": self.reload_error,
-      "follow_latest": self.follow.value, "simulation_steps": self._step_count,
-      "viewer_error": self._last_error, "port": self._server.get_port(),
+      "state": state,
+      "checkpoint": current,
+      "loaded_checkpoints": list(self.history),
+      "error": self.reload_error,
+      "follow_latest": self.follow.value,
+      "simulation_steps": self._step_count,
+      "viewer_error": self._last_error,
+      "port": self._server.get_port(),
     }
     path = self.catalog.directory / "viewer-status.json"
     temporary = path.with_suffix(".json.tmp")
@@ -131,7 +151,9 @@ class TrainingViewer(ViserPlayViewer):
     temporary.replace(path)
 
   def is_running(self):
-    return self.max_seconds is None or time.monotonic() - self.started < self.max_seconds
+    return (
+      self.max_seconds is None or time.monotonic() - self.started < self.max_seconds
+    )
 
   def close(self):
     self._publish("stopped")

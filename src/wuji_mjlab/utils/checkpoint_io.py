@@ -1,10 +1,11 @@
 """Publish checkpoints atomically and retain only numbered model files."""
+
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import re
 import tempfile
+from pathlib import Path
 from typing import Callable
 
 _MODEL = re.compile(r"model_(\d+)\.pt")

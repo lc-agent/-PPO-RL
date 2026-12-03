@@ -4,11 +4,12 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
 from mjlab.rl import MjlabOnPolicyRunner, RslRlOnPolicyRunnerCfg
+
 from wuji_mjlab.utils.checkpoint_io import atomic_checkpoint, prune_checkpoints
 
 
@@ -63,22 +64,31 @@ class WujiOnPolicyRunner(MjlabOnPolicyRunner):
     infos = dict(infos or {})
     infos["wuji_training_state"] = {
       "max_common_steps": env.max_common_steps,
-      "curriculum": {name: float(getattr(env, name)) for name in (
-        "_reorient_success_curriculum", "_adaptive_episode_curriculum"
-      ) if hasattr(env, name)},
+      "curriculum": {
+        name: float(getattr(env, name))
+        for name in ("_reorient_success_curriculum", "_adaptive_episode_curriculum")
+        if hasattr(env, name)
+      },
     }
     original = self.cfg.get("upload_model")
     upload = self.should_upload_artifact()
     # Publish the final name before an uploader or viewer can read it.
     self.cfg["upload_model"] = False
     try:
-      atomic_checkpoint(path, lambda temporary: super(WujiOnPolicyRunner, self).save(
-        str(temporary), infos))
+      atomic_checkpoint(
+        path,
+        lambda temporary: super(WujiOnPolicyRunner, self).save(str(temporary), infos),
+      )
     finally:
       self.cfg["upload_model"] = original
-    removed = prune_checkpoints(Path(path).parent, self.cfg.get("checkpoint_keep_last", 0))
+    removed = prune_checkpoints(
+      Path(path).parent, self.cfg.get("checkpoint_keep_last", 0)
+    )
     if removed:
-      print(f"[CHECKPOINT] Saved {Path(path).name}; removed {len(removed)} older checkpoint(s).", flush=True)
+      print(
+        f"[CHECKPOINT] Saved {Path(path).name}; removed {len(removed)} older checkpoint(s).",
+        flush=True,
+      )
     if upload:
       self.logger.save_model(path, self.current_learning_iteration)
 
