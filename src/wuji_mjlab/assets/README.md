@@ -1,5 +1,12 @@
 # Wuji MJLab Assets
 
+- `robots/revo3/`: the supplied Revo3 right hand, with all 21 URDF joints,
+  source meshes and inertias. The original description and license are in
+  `data/description/`; `scripts/convert_revo3.py` regenerates the MJCF and
+  provenance manifest. The runtime configuration adds capsule/palm/pad
+  collision proxies, five calibrated fingertip sites, simulation position
+  drives and a settled grasp pose. See `docs/revo3_training_zh.md` at the
+  repository root for the SIM training commands and validation results.
 - `robots/wuji_hand/`: lazy-loaded right-hand Wuji Hand 1 robot configuration.
   `wuji_hand_cfg` reads `hand/body-with-soft/mjcf/right_simplified.xml` and its
   meshes from the `robots/wuji-description` submodule and applies the task's

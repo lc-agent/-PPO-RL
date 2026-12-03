@@ -4,7 +4,18 @@
 
 from __future__ import annotations
 
-from mjlab.rl import MjlabOnPolicyRunner
+from dataclasses import dataclass
+import json
+from pathlib import Path
+
+from mjlab.rl import MjlabOnPolicyRunner, RslRlOnPolicyRunnerCfg
+from wuji_mjlab.utils.checkpoint_io import atomic_checkpoint, prune_checkpoints
+
+
+@dataclass
+class WujiOnPolicyRunnerCfg(RslRlOnPolicyRunnerCfg):
+  checkpoint_keep_last: int = 0
+  """Numbered checkpoints to retain in this run; 0 keeps all of them."""
 
 
 class WujiOnPolicyRunner(MjlabOnPolicyRunner):
@@ -15,6 +26,9 @@ class WujiOnPolicyRunner(MjlabOnPolicyRunner):
     log_dir: str | None = None,
     device: str = "cpu",
   ) -> None:
+    keep_last = train_cfg.get("checkpoint_keep_last", 0)
+    if not isinstance(keep_last, int) or keep_last < 0:
+      raise ValueError("checkpoint_keep_last must be a non-negative integer")
     env.unwrapped.max_common_steps = (
       train_cfg["max_iterations"] * train_cfg["num_steps_per_env"]
     )
@@ -37,15 +51,54 @@ class WujiOnPolicyRunner(MjlabOnPolicyRunner):
     self._final_iteration = (
       self.current_learning_iteration + num_learning_iterations - 1
     )
+    # max_iterations is the additional budget on resume. Keep the time-based
+    # disturbance curriculum tied to the resulting total training horizon.
+    self.env.unwrapped.max_common_steps = (
+      self.current_learning_iteration + num_learning_iterations
+    ) * self.cfg["num_steps_per_env"]
     super().learn(num_learning_iterations, init_at_random_ep_len)
 
   def save(self, path: str, infos=None) -> None:
+    env = self.env.unwrapped
+    infos = dict(infos or {})
+    infos["wuji_training_state"] = {
+      "max_common_steps": env.max_common_steps,
+      "curriculum": {name: float(getattr(env, name)) for name in (
+        "_reorient_success_curriculum", "_adaptive_episode_curriculum"
+      ) if hasattr(env, name)},
+    }
     original = self.cfg.get("upload_model")
-    self.cfg["upload_model"] = self.should_upload_artifact()
+    upload = self.should_upload_artifact()
+    # Publish the final name before an uploader or viewer can read it.
+    self.cfg["upload_model"] = False
     try:
-      super().save(path, infos)
+      atomic_checkpoint(path, lambda temporary: super(WujiOnPolicyRunner, self).save(
+        str(temporary), infos))
     finally:
       self.cfg["upload_model"] = original
+    removed = prune_checkpoints(Path(path).parent, self.cfg.get("checkpoint_keep_last", 0))
+    if removed:
+      print(f"[CHECKPOINT] Saved {Path(path).name}; removed {len(removed)} older checkpoint(s).", flush=True)
+    if upload:
+      self.logger.save_model(path, self.current_learning_iteration)
+
+  def load(self, path: str, load_cfg=None, strict=True, map_location=None):
+    infos = super().load(path, load_cfg, strict, map_location)
+    state = (infos or {}).get("wuji_training_state")
+    # Older checkpoints only stored common_step_counter. An explicit sidecar
+    # lets a paused run carry forward its last logged curriculum values.
+    sidecar = Path(path).parent / "params" / "resume_state.json"
+    if state is None and sidecar.is_file():
+      legacy = json.loads(sidecar.read_text())
+      if legacy.get("source_checkpoint") == Path(path).name:
+        state = legacy
+    if state:
+      env = self.env.unwrapped
+      env.max_common_steps = int(state["max_common_steps"])
+      for name in ("_reorient_success_curriculum", "_adaptive_episode_curriculum"):
+        if name in state.get("curriculum", {}):
+          setattr(env, name, float(state["curriculum"][name]))
+    return infos
 
   def should_upload_artifact(self) -> bool:
     """Whether the current iteration is eligible for a W&B artifact upload.

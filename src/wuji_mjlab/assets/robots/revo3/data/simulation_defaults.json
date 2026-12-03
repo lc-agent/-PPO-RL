@@ -1,0 +1,42 @@
+{
+  "calibration_status": "simulation baseline; not hardware-identified",
+  "kp_Nm_per_rad": 2.0,
+  "kd_Nm_s_per_rad": 0.08,
+  "effort_limit_Nm": 0.5,
+  "joint_pos": {
+    "right_middle_MPR_joint": -0.07063028161295716,
+    "right_middle_MCP_joint": 0.5103519523810401,
+    "right_middle_PIP_joint": 0.39782574673714166,
+    "right_middle_DIP_joint": 0.8510284792268107,
+    "right_thumb_CMP_joint": 1.915893886028755,
+    "right_thumb_CMR_joint": 1.496780410814337,
+    "right_thumb_MCP_joint": 0.001,
+    "right_thumb_PIP_joint": 1.4857744198194192,
+    "right_thumb_DIP_joint": -0.3480658503988659,
+    "right_index_MPR_joint": -0.16096280793316847,
+    "right_index_MCP_joint": 0.6296738071445003,
+    "right_index_PIP_joint": -0.02610465986702478,
+    "right_index_DIP_joint": 0.9653161636133558,
+    "right_ring_MPR_joint": 0.07789684670932794,
+    "right_ring_MCP_joint": 0.6189878692512694,
+    "right_ring_PIP_joint": -0.007123389487341307,
+    "right_ring_DIP_joint": 1.0967083522614918,
+    "right_little_MPR_joint": 0.16532740430317802,
+    "right_little_MCP_joint": 0.5779093159097887,
+    "right_little_PIP_joint": -0.032889398793058716,
+    "right_little_DIP_joint": 0.77988539562822
+  },
+  "cube_center_palm_m": [
+    0.06074952585744953,
+    0.003127487852055754,
+    0.14000272225728497
+  ],
+  "cube_edge_m": 0.054,
+  "cube_rot_palm_wxyz": [
+    0.9659973538010718,
+    -0.06204456188381706,
+    -0.12090603293416291,
+    0.2199575322422373
+  ],
+  "pose_source": "Revo3 pad geometry IK followed by two native MuJoCo settling passes"
+}

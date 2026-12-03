@@ -29,7 +29,7 @@ def main() -> int:
 
   task_ids = list_tasks()
   if not args.all:
-    task_ids = [task_id for task_id in task_ids if task_id.startswith("Wuji")]
+    task_ids = [task_id for task_id in task_ids if task_id.startswith(("Wuji", "Revo3"))]
   for idx, task_id in enumerate(task_ids, start=1):
     table.add_row([idx, task_id])
 

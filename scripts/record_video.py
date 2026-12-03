@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 from pathlib import Path
+import shutil
 
 import torch
 
@@ -31,7 +32,13 @@ def main() -> None:
   parser.add_argument("--num-envs", type=int, default=None)
   parser.add_argument("--video-length", type=int, default=1000)
   parser.add_argument("--video-dir", type=str, default=None)
+  parser.add_argument("--video-height", type=int, default=480)
+  parser.add_argument("--video-width", type=int, default=640)
+  parser.add_argument("--camera-distance", type=float)
+  parser.add_argument("--camera-lookat", type=float, nargs=3, metavar=("X", "Y", "Z"))
   known, remaining = parser.parse_known_args()
+  if min(known.video_length, known.video_height, known.video_width) <= 0:
+    parser.error("video-length, video-height and video-width must be positive")
 
   _, _, overrides = split_special_args(remaining)
   from mjlab.tasks.registry import list_tasks
@@ -40,6 +47,11 @@ def main() -> None:
   env_cfg, agent_cfg = prepare_task_cfgs(task_id, overrides, play=True)
 
   configure_torch_backends()
+  if shutil.which("ffmpeg") is None:
+    import imageio_ffmpeg
+    import mediapy
+
+    mediapy.set_ffmpeg(imageio_ffmpeg.get_ffmpeg_exe())
   device = "cuda:0" if torch.cuda.is_available() else "cpu"
   # Only override num_envs if user explicitly passed --num-envs.
   # The play=True branch in env_cfgs.py already sets num_envs=1, and stacking
@@ -47,8 +59,17 @@ def main() -> None:
   # terrain) breaks the rgb_array renderer — hands become invisible.
   if known.num_envs is not None:
     env_cfg.scene.num_envs = known.num_envs
-  env_cfg.viewer.height = 480
-  env_cfg.viewer.width = 640
+  env_cfg.viewer.height = known.video_height
+  env_cfg.viewer.width = known.video_width
+  if known.camera_distance is not None:
+    if known.camera_distance <= 0:
+      parser.error("camera-distance must be positive")
+    env_cfg.viewer.distance = known.camera_distance
+  if known.camera_lookat is not None:
+    from mjlab.viewer import ViewerConfig
+
+    env_cfg.viewer.origin_type = ViewerConfig.OriginType.WORLD
+    env_cfg.viewer.lookat = tuple(known.camera_lookat)
 
   ckpt = Path(known.checkpoint_file)
   if not ckpt.exists():

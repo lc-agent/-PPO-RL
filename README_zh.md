@@ -2,6 +2,12 @@
 
 [English version](README.md)
 
+**Revo3 用户入口：[完整命令 README：仿真回放、训练、续训与本机代码](README_REVO3.md)。**
+
+本机与服务器新增功能：[Revo3 掌内 RL 训练与完整命令](docs/revo3_training_zh.md) · [边训练边查看](docs/live_training_zh.md) · [Revo3 模型适配说明](docs/revo3_compatibility_zh.md)。
+
+本地适配版本已在服务器的 **Conda `braincorl`** 环境验证；Revo3 请使用上面的专用训练说明。下方 pixi 安装要求是上游原版说明。
+
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Release](https://img.shields.io/github/v/release/wuji-technology/wuji-mjlab)](https://github.com/wuji-technology/wuji-mjlab/releases)
 [![Python](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)

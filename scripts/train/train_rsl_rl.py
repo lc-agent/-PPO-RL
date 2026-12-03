@@ -7,8 +7,10 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import signal
+import subprocess
 import sys
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -31,6 +33,57 @@ from wuji_mjlab.utils.cli_override_utils import (
 )
 from wuji_mjlab.utils.task_cfg_utils import prepare_task_cfgs
 from wuji_mjlab.utils.train_config_utils import load_train_config
+
+
+@dataclass(frozen=True)
+class WujiTrainConfig(TrainConfig):
+  live_viewer: bool = False
+  """Start a browser viewer that follows this run's saved policies."""
+  live_host: str = "127.0.0.1"
+  live_port: int = 8080
+  live_poll_interval: float = 2.0
+  remove_resume_source: bool = False
+  """Remove a local source checkpoint after publishing a complete resumed copy."""
+
+
+def _start_live_viewer(task_id: str, cfg: WujiTrainConfig, log_dir: Path):
+  command = [
+    sys.executable, str(Path(__file__).resolve().parents[1] / "play/watch_training.py"),
+    "--run-dir", str(log_dir.resolve()), "--task", task_id,
+    "--host", cfg.live_host, "--port", str(cfg.live_port),
+    "--poll-interval", str(cfg.live_poll_interval),
+  ]
+  viewer_env = os.environ.copy()
+  for name in ("RANK", "LOCAL_RANK", "WORLD_SIZE", "LOCAL_WORLD_SIZE",
+               "MASTER_ADDR", "MASTER_PORT", "GROUP_RANK", "ROLE_RANK"):
+    viewer_env.pop(name, None)
+  with (log_dir / "viewer.log").open("w") as output:
+    process = subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT,
+                               start_new_session=True, env=viewer_env)
+  print(f"[LIVE] Browser viewer requested on port {cfg.live_port}; log: {log_dir / 'viewer.log'}", flush=True)
+  return process
+
+
+def _stop_live_viewer(process):
+  if process is None:
+    return
+  if process.poll() is not None:
+    if process.returncode:
+      print(f"[LIVE] Viewer exited with code {process.returncode}; see viewer.log")
+    return
+  try:
+    process.send_signal(signal.SIGINT)
+  except ProcessLookupError:
+    return
+  try:
+    process.wait(timeout=10)
+  except subprocess.TimeoutExpired:
+    process.terminate()
+    try:
+      process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+      process.kill()
+      process.wait()
 
 
 def _cuda_device_count() -> int:
@@ -59,7 +112,7 @@ def _maybe_force_cpu_when_cuda_unavailable(
   )
 
 
-def _run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
+def _run_train(task_id: str, cfg: WujiTrainConfig, log_dir: Path) -> None:
   cuda_visible = os.environ.get("CUDA_VISIBLE_DEVICES", "")
   if cuda_visible == "":
     device = "cpu"
@@ -85,6 +138,17 @@ def _run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
 
   if rank == 0:
     print(f"[INFO] Logging experiment in directory: {log_dir}")
+    if cfg.live_viewer:
+      import cloudpickle
+
+      # Snapshot before environment construction mutates the config; this also
+      # preserves custom robot factories, observation layouts and motion recipes.
+      snapshot = log_dir / "params" / "viewer.pkl"
+      snapshot.parent.mkdir(parents=True, exist_ok=True)
+      temporary = snapshot.with_suffix(".pkl.tmp")
+      with temporary.open("wb") as output:
+        cloudpickle.dump((task_id, cfg.env, asdict(cfg.agent)), output)
+      temporary.replace(snapshot)
 
   env = ManagerBasedRlEnv(
     cfg=cfg.env, device=device, render_mode="rgb_array" if cfg.video else None
@@ -151,15 +215,34 @@ def _run_train(task_id: str, cfg: TrainConfig, log_dir: Path) -> None:
   if resume_path is not None:
     print(f"[INFO]: Loading model checkpoint from: {resume_path}")
     runner.load(str(resume_path))
+    if cfg.remove_resume_source and int(os.environ.get("WORLD_SIZE", "1")) > 1:
+      import torch.distributed as distributed
 
-  runner.learn(
-    num_learning_iterations=cfg.agent.max_iterations, init_at_random_ep_len=True
-  )
+      # Every worker must finish reading before rank 0 retires the source file.
+      distributed.barrier(device_ids=[int(os.environ.get("LOCAL_RANK", "0"))])
+    if rank == 0 and agent_cfg.get("checkpoint_keep_last", 0) > 0:
+      # A resumed run can start halfway between save intervals. Publish its
+      # loaded state immediately so it is recoverable before the next save.
+      resumed_checkpoint = log_dir / f"model_{runner.current_learning_iteration}.pt"
+      runner.save(str(resumed_checkpoint))
+      if cfg.remove_resume_source:
+        if resume_path.resolve().parent.parent != log_root_path.resolve():
+          raise ValueError("remove-resume-source only accepts a local checkpoint in this experiment")
+        if resume_path.resolve() != resumed_checkpoint.resolve():
+          resume_path.unlink()
+          print(f"[CHECKPOINT] Resumed copy saved; removed source {resume_path}", flush=True)
 
-  env.close()
+  viewer = _start_live_viewer(task_id, cfg, log_dir) if rank == 0 and cfg.live_viewer else None
+  try:
+    runner.learn(
+      num_learning_iterations=cfg.agent.max_iterations, init_at_random_ep_len=True
+    )
+  finally:
+    _stop_live_viewer(viewer)
+    env.close()
 
 
-def _launch_training(task_id: str, cfg: TrainConfig) -> None:
+def _launch_training(task_id: str, cfg: WujiTrainConfig) -> None:
   log_root_path = Path("logs") / "rsl_rl" / cfg.agent.experiment_name
   log_root_path.resolve()
   log_dir_name = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -232,16 +315,15 @@ def main() -> None:
   )
 
   cfg = tyro.cli(
-    TrainConfig,
+    WujiTrainConfig,
     args=tyro_args,
-    default=replace(
-      TrainConfig.from_task(task_id),
-      env=prepared_env_cfg,
-      agent=prepared_agent_cfg,
-    ),
+    default=WujiTrainConfig(env=prepared_env_cfg, agent=prepared_agent_cfg),
     prog=sys.argv[0] + f" --task {chosen_task}",
     config=mjlab.TYRO_FLAGS,
   )
+
+  if cfg.live_viewer and (not 0 < cfg.live_port < 65536 or cfg.live_poll_interval <= 0):
+    raise ValueError("live-port must be between 1 and 65535; live-poll-interval must be positive")
 
   changed, cfg, message = _maybe_force_cpu_when_cuda_unavailable(cfg)
   if changed and message is not None:
