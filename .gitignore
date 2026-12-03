@@ -61,6 +61,10 @@ experiments/
 *.pkl
 *.pickle
 
+# Published Revo3 demonstration checkpoint and matching viewer snapshot.
+!/pretrained/revo3_reorient/model_19999.pt
+!/pretrained/revo3_reorient/params/viewer.pkl
+
 # Video files
 *.mp4
 !docs/assets/revo3-trained-effect.mp4

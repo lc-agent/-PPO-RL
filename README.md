@@ -14,6 +14,21 @@
 
 上图自动循环展示训练后策略的仿真效果，来自 `Revo3_Reorient` 的 `model_19999.pt`。回放使用 `play=True`，不更新网络参数；画面上方悬浮方块表示目标姿态，手掌中的方块是实际仿真物体。[录制参数与模型校验信息](docs/assets/revo3-trained-effect.json)。
 
+## 已训练权重与配套配置
+
+**首页视频对应的权重与配置已随仓库提供**：[model_19999.pt](pretrained/revo3_reorient/model_19999.pt)（约 11 MB）· [训练与环境配置](pretrained/revo3_reorient/params) · [回放及续训说明](pretrained/revo3_reorient/README.md)。
+
+克隆并安装依赖后，无需从头训练即可查看策略：
+
+```bash
+pixi run python scripts/play/watch_training.py \
+  --task Revo3_Reorient \
+  --run-dir pretrained/revo3_reorient \
+  --host 127.0.0.1 --port 18881 --num-envs 1 --device cuda:0
+```
+
+打开 `http://127.0.0.1:18881`。`params/` 包含原始 `agent.yaml`、`env.yaml` 与 `viewer.pkl`；文件校验值见 [SHA256SUMS](pretrained/revo3_reorient/SHA256SUMS)。
+
 ## 本项目的 Revo3 扩展
 
 - **机器人模型适配**：引入 Revo3 URDF 和网格，完成 MJCF 转换、21 维关节动作映射、仿真驱动与初始抓握配置。
@@ -152,7 +167,7 @@ pixi run tensorboard --logdir logs/rsl_rl/revo3_reorient --host 127.0.0.1 --port
 
 上游 [v2026.10.22 资源发布页](https://github.com/wuji-technology/wuji-mjlab/releases/tag/v2026.10.22) 提供硬件工装、预训练模型、转笔轨迹和 recipe 等额外资源，按各任务文档安装。
 
-本仓库上传源码、机器人描述与仿真资源，并在 `docs/assets/` 提供首页演示视频及动图。`logs/`、`videos/`、本地环境、训练模型及转笔原始轨迹遵循 `.gitignore`，不随 Git 上传。克隆后如需预训练模型或轨迹，请按上游任务文档下载，或自行训练。`COPY_MANIFEST.json` 是原始本机复制快照记录，不代表本次 Git 上传文件清单。
+本仓库上传源码、机器人描述与仿真资源，在 `docs/assets/` 提供演示视频及动图，并在 `pretrained/revo3_reorient/` 提供演示对应的权重与配置。其他 `logs/`、`videos/`、本地环境、训练产物及转笔原始轨迹仍遵循 `.gitignore`。Wuji 原版任务的模型和轨迹请按上游文档另行下载。`COPY_MANIFEST.json` 是原始本机复制快照记录，不代表本次 Git 上传文件清单。
 
 ## 目录结构
 
@@ -169,6 +184,7 @@ scripts/play/               回放与浏览器实时查看
 scripts/convert_revo3.py     Revo3 URDF → MJCF 转换
 scripts/record_video.py     策略视频录制
 deploy/                     Wuji 真机部署、相机与通信代码
+pretrained/revo3_reorient/   已训练权重、配套配置与校验值
 tests/                      Revo3、checkpoint 和 viewer 回归测试
 docs/                       训练、模型适配与实时查看说明
 ```
@@ -187,7 +203,7 @@ pixi run python scripts/train/train_rsl_rl.py --task Revo3_Reorient --help
 - **找不到机器人模型**：确认子模块初始化完成，且 Revo3 模型目录完整。
 - **显存不足**：减小 `env.scene.num_envs`，关闭实时查看器或降低 GPU 上的并发任务数。
 - **浏览器无法访问**：确认端口转发正确，查看运行目录的 `viewer.log`，并避免多个查看器占用同一端口。
-- **没有 checkpoint**：首次保存尚未完成，或只克隆了代码；需训练生成或另行获取匹配的运行目录。
+- **没有 checkpoint**：回放发布的 Revo3 权重时指定 `--run-dir pretrained/revo3_reorient`；使用其他运行目录时需先完成训练保存或复制匹配的 checkpoint。
 - **快捷脚本找不到 activate.sh**：该脚本面向原服务器，在新机器使用 `pixi run python ...` 入口。
 - **旧权重无法加载**：核对手型、关节顺序、观测维度与网络结构，保留对应 `params/`。
 

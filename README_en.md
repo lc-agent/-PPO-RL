@@ -18,6 +18,25 @@ with `play=True` and no gradient updates. The floating cube indicates the
 target orientation; the cube in the palm is the simulated object.
 [Recording metadata and checkpoint hash](docs/assets/revo3-trained-effect.json).
 
+## Pretrained checkpoint and configuration
+
+The checkpoint used in the demo is included in the repository:
+[model_19999.pt](pretrained/revo3_reorient/model_19999.pt) (about 11 MB),
+along with the original [agent, environment, and viewer configuration](pretrained/revo3_reorient/params).
+See the [playback/resume guide](pretrained/revo3_reorient/README.md) and
+[SHA256 checksums](pretrained/revo3_reorient/SHA256SUMS).
+
+After installing dependencies, run from the repository root:
+
+```bash
+pixi run python scripts/play/watch_training.py \
+  --task Revo3_Reorient \
+  --run-dir pretrained/revo3_reorient \
+  --host 127.0.0.1 --port 18881 --num-envs 1 --device cuda:0
+```
+
+Open `http://127.0.0.1:18881` to view the saved policy.
+
 ## Revo3 contributions
 
 - Robot adaptation: URDF and meshes, MJCF conversion, 21-dimensional joint
@@ -164,10 +183,12 @@ Revo3 ONNX metadata and real-hand drivers still require adaptation.
 | [Revo3 Reorient](src/wuji_mjlab/tasks/reorient/config/revo3) | Revo3 right hand | [compatibility notes](docs/revo3_compatibility_zh.md) | [training notes](docs/revo3_training_zh.md) | [full operating guide](README_REVO3.md) |
 
 The release asset bundle for the original Wuji tasks contains hardware models,
-task checkpoints, motion clips, recipes, and shared hand jigs. Large training
-outputs, local environments, video recordings, and model checkpoints are
-ignored by Git; download or generate those separately as described in the
-task guides.
+task checkpoints, motion clips, recipes, and shared hand jigs. The Revo3 demo
+checkpoint and matching configuration are included under
+`pretrained/revo3_reorient/`; demo media is included under `docs/assets/`.
+Other training outputs, local environments, and recordings remain ignored
+by Git. Obtain the original Wuji task models and motion clips separately as
+described in the task guides.
 
 ## Repository layout
 
@@ -176,6 +197,7 @@ src/wuji_mjlab/                 Python package, assets, tasks, and robot models
 src/wuji_mjlab/tasks/reorient/ Cube reorientation and Revo3 configurations
 src/wuji_mjlab/tasks/pen_spin/ PenSpin task and deployment assets
 deploy/                         Hardware-facing deployment packages
+pretrained/revo3_reorient/      Published checkpoint, configuration, and checksums
 scripts/train/                  PPO training and resume entry points
 scripts/play/                   Checkpoint playback and live viewer tools
 scripts/convert_revo3.py       Rebuild Revo3 MJCF from the checked-in source

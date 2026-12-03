@@ -11,20 +11,22 @@ permissions:
 
 jobs:
   file-sizes:
-    name: File size limit (10 MB)
+    name: File size limits
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Reject tracked files larger than 10 MB
+      - name: Check tracked file sizes
         # Keep the public CI limit in sync with vcs.max_bytes_hard in the OSS gate.
         run: |
           python3 - <<'PY'
           import subprocess
           import sys
 
-          limit = 10_000_000
+          default_limit = 10_000_000
+          # The published Revo3 training checkpoint is about 11 MB.
+          limits = {"pretrained/revo3_reorient/model_19999.pt": 15_000_000}
           tree = subprocess.check_output(["git", "ls-tree", "-r", "-l", "-z", "HEAD"])
           failures = []
           for entry in tree.split(b"\0"):
@@ -32,10 +34,12 @@ jobs:
                   continue
               metadata, path = entry.split(b"\t", 1)
               _, kind, _, size = metadata.split()
+              name = path.decode("utf-8", errors="replace")
+              limit = limits.get(name, default_limit)
               if kind == b"blob" and int(size) > limit:
-                  failures.append((path.decode("utf-8", errors="replace"), int(size)))
-          for path, size in failures:
-              print(f"File exceeds 10 MB: {path!r} ({size:,} bytes)")
+                  failures.append((name, int(size), limit))
+          for path, size, limit in failures:
+              print(f"File exceeds {limit:,} bytes: {path!r} ({size:,} bytes)")
           if failures:
               print("Compress these files or move them to Release attachments.")
           sys.exit(bool(failures))
