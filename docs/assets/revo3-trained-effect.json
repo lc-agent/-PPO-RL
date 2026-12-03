@@ -1,0 +1,25 @@
+{
+  "task": "Revo3_Reorient",
+  "checkpoint": "logs/rsl_rl/revo3_reorient/2026-12-01_01-55-14_revo3_resume/model_19999.pt",
+  "checkpoint_sha256": "04740d7df21a0d260be6287ffb73620efbcea26877c74844a08d6b37dfe845ca",
+  "mode": "trained policy inference; play=True; no gradient updates",
+  "control_dt": 0.02,
+  "control_steps": 1500,
+  "frames": 1500,
+  "fps": 50.0,
+  "duration_seconds": 30.0,
+  "resolution": [
+    1280,
+    720
+  ],
+  "codec": "h264",
+  "pixel_format": "yuv420p(progressive)",
+  "bytes": 2065194,
+  "sha256": "120ebb8f0ed8d0ab3cf823cc0f1889c02a5e697d9fc0d4d2fa5f8fcc35c5077e",
+  "camera_distance": 0.5,
+  "camera_lookat": [
+    -0.1,
+    0,
+    0.6
+  ]
+}

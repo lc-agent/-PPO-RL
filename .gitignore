@@ -63,6 +63,7 @@ experiments/
 
 # Video files
 *.mp4
+!docs/assets/revo3-trained-effect.mp4
 *.avi
 *.mov
 *.mkv

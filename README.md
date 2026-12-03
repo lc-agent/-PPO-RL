@@ -1,10 +1,25 @@
-# PPO-RL：Revo3 与 Wuji Hand 灵巧操作
+# Revo3 PPO-RL：灵巧手强化学习适配与训练
 
 [English](README_en.md) · [原版中文说明](README_zh.md) · [Revo3 服务器操作手册](README_REVO3.md)
 
-基于 **mjlab / MuJoCo Warp + RSL-RL PPO** 的灵巧手强化学习项目，包含 Revo3 右手掌内方块翻转、Wuji Hand 1 / Hand 2 方块翻转，以及 Wuji Hand 2 转笔任务。
+本项目的主要工作是：在 **Wuji-MJLab** 的基础上，将灵巧手强化学习流程扩展适配到 **Revo3 右手（21 自由度）**，完成掌内方块翻转任务的 **PPO 训练与仿真回放验证**。训练基于 **mjlab / MuJoCo Warp + RSL-RL PPO**。
 
 本项目基于 [Wuji Technology 的 wuji-mjlab](https://github.com/wuji-technology/wuji-mjlab) 扩展，保留上游代码、文档、许可证和 Git 历史，增加 Revo3 模型适配、训练配置、断点管理与浏览器实时查看功能。
+
+## Revo3 强化学习效果
+
+[![Revo3 右手掌内方块翻转：训练后策略仿真回放](docs/assets/revo3-trained-effect.gif)](docs/assets/revo3-trained-effect.mp4)
+
+**[播放 / 下载完整效果视频（MP4，30 秒，1280×720）](docs/assets/revo3-trained-effect.mp4)**
+
+上图自动循环展示训练后策略的仿真效果，来自 `Revo3_Reorient` 的 `model_19999.pt`。回放使用 `play=True`，不更新网络参数；画面上方悬浮方块表示目标姿态，手掌中的方块是实际仿真物体。[录制参数与模型校验信息](docs/assets/revo3-trained-effect.json)。
+
+## 本项目的 Revo3 扩展
+
+- **机器人模型适配**：引入 Revo3 URDF 和网格，完成 MJCF 转换、21 维关节动作映射、仿真驱动与初始抓握配置。
+- **RL 任务适配**：复用上游掌内方块翻转框架，为 Revo3 配置环境、观测、动作与 PPO 训练参数。
+- **训练流程完善**：支持多 GPU 训练、断点续训、checkpoint 原子保存与保留数量控制。
+- **训练效果展示**：支持浏览器实时查看、训练后策略回放与视频录制。
 
 ## 功能与支持范围
 
@@ -137,7 +152,7 @@ pixi run tensorboard --logdir logs/rsl_rl/revo3_reorient --host 127.0.0.1 --port
 
 上游 [v2026.10.22 资源发布页](https://github.com/wuji-technology/wuji-mjlab/releases/tag/v2026.10.22) 提供硬件工装、预训练模型、转笔轨迹和 recipe 等额外资源，按各任务文档安装。
 
-本仓库上传源码、机器人描述与仿真资源；`logs/`、`videos/`、本地环境、训练模型及转笔原始轨迹遵循 `.gitignore`，不随 Git 上传。克隆后如需预训练模型或轨迹，请按上游任务文档下载，或自行训练。`COPY_MANIFEST.json` 是原始本机复制快照记录，不代表本次 Git 上传文件清单。
+本仓库上传源码、机器人描述与仿真资源，并在 `docs/assets/` 提供首页演示视频及动图。`logs/`、`videos/`、本地环境、训练模型及转笔原始轨迹遵循 `.gitignore`，不随 Git 上传。克隆后如需预训练模型或轨迹，请按上游任务文档下载，或自行训练。`COPY_MANIFEST.json` 是原始本机复制快照记录，不代表本次 Git 上传文件清单。
 
 ## 目录结构
 

@@ -1,11 +1,32 @@
-# PPO-RL for Wuji Hand and Revo3
+# Revo3 PPO-RL: Dexterous Hand Adaptation and Training
 
-[中文说明](README_zh.md) · [Revo3 完整命令手册](README_REVO3.md)
+[中文说明](README.md) · [Revo3 完整命令手册](README_REVO3.md)
 
-This repository contains reinforcement-learning environments, PPO training
-entry points, robot assets, evaluation tools, and sim-to-real deployment code
-for dexterous manipulation. It includes the original Wuji Hand cube-reorient
-and PenSpin tasks together with the Revo3 right-hand cube-reorientation task.
+This project extends Wuji-MJLab to the **21-DoF Revo3 right hand**, with
+PPO training and simulation playback for in-hand cube reorientation.
+It builds on **mjlab / MuJoCo Warp + RSL-RL PPO**, adds Revo3 robot and task
+configuration, and retains the original Wuji Hand and PenSpin components.
+
+## Revo3 trained policy demo
+
+[![Revo3 in-hand cube reorientation: trained policy simulation](docs/assets/revo3-trained-effect.gif)](docs/assets/revo3-trained-effect.mp4)
+
+**[Play / download the full video (MP4, 30 seconds, 1280×720)](docs/assets/revo3-trained-effect.mp4)**
+
+The looping preview shows `Revo3_Reorient` inference from `model_19999.pt`
+with `play=True` and no gradient updates. The floating cube indicates the
+target orientation; the cube in the palm is the simulated object.
+[Recording metadata and checkpoint hash](docs/assets/revo3-trained-effect.json).
+
+## Revo3 contributions
+
+- Robot adaptation: URDF and meshes, MJCF conversion, 21-dimensional joint
+  action mapping, simulation actuators, and initial grasp configuration.
+- Task adaptation: Revo3 environment, observation/action configuration, and
+  PPO settings built on the upstream cube-reorientation framework.
+- Training tools: multiple GPUs, checkpoint resumption, atomic saving, and
+  checkpoint retention.
+- Visualization: live browser viewer, trained-policy playback, and video recording.
 
 ## What is included
 
